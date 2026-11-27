@@ -3,8 +3,10 @@
 #include <iostream>
 //#include "createLeague.h"
 #include "league.h"
+#include <cstdlib>
 
 using namespace kpfl;
+
 
 static const char* DATA_FILE = "kpfl_data.dat";
 static FootballLeague league;
@@ -41,15 +43,45 @@ static double readDouble(const string& prompt) {
     }
 }
 
+ static void clearScreen()
+    {
+        system("cls");
+    }
+
+static void pauseScreen()
+    {
+        cout<< "\nPress Enter to continue...";
+        string dummy;
+       getline(cin, dummy);
+    }
+
+// Keeps asking until the user types a team name that is valid AND not used by another team.
+// ignoreReg: when updating a team, that team may keep its own name.
+static string readAvailableTeamName(const string& prompt, const string& ignoreReg = "") {
+    while (true) {
+        string name = readText(prompt);
+        try {
+            return league.validateTeamName(name, ignoreReg);   // throws InvalidDataException if not allowed
+        } catch (const InvalidDataException& e) {
+            cout << "ERROR: " << e.what() << "\n";
+        }
+    }
+}
+
 // ---------------- sub-menus ----------------
+
 static void teamMenu() 
 {
-    cout << "\n\n======== Kingston Premier Football League (KPFL) Management System ================\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
     cout << "\n(1) Register Team\t\t(2) Approve Team\n(3) Suspend Team\t\t(4) Update Team\n(5) Search Team\t\t\t(6) Display Teams\n\n";
     switch (readInt("Choose: ")) 
     {
         case 1: {
-            string name = readText("Team name: "), parish = readText("Parish: "), reg = readText("Registration number: ");
+            string name = readAvailableTeamName("\nTeam name: ");
+            string parish = readText("Parish: "), reg = readText("Registration number: ");
             auto t = league.registerTeam(name, parish, reg);
             cout << "Registered (UNREGISTERED until approved): " << t->describe() << "\n";
             break;
@@ -57,7 +89,8 @@ static void teamMenu()
         case 2: league.approveTeam(readText("Registration number: ")); cout << "Team approved.\n"; break;
         case 3: league.suspendTeam(readText("Registration number: ")); cout << "Team suspended.\n"; break;
         case 4: {
-            string reg = readText("Registration number: "), n = readText("New name: "), p = readText("New parish: ");
+            string reg = league.requireTeam(readText("Registration number: "))->getRegistrationNumber();
+            string n = readAvailableTeamName("New name: ", reg), p = readText("New parish: ");
             league.updateTeam(reg, n, p);
             cout << "Updated.\n";
             break;
@@ -66,15 +99,19 @@ static void teamMenu()
         case 6: for (const auto& t : league.getTeams()) cout << t->describe() << "\n"; break;
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
 static void peopleMenu() 
 {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
-    cout << "\n(1) Add Player\t\t(2) Remove player\n(3) Add coach\t\t(4) Remove coach\n(5) Show squad\t\t(6) Record goals\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
+    cout << "\n(1) Add Player\t\t(2) Remove player\n(3) Add coach\t\t(4) Remove coach\n(5) Show squad\n\n";
     switch (readInt("Choose: ")) {
         case 1: {
-            string team = readText("Team reg no: "), name = readText("Name: ");
+            string team = readText("\nTeam reg no: "), name = readText("Name: ");
             int age = readInt("Age: ");
             string gender = readText("Gender: "), pos = readText("Position: ");
             int jersey = readInt("Jersey number: ");
@@ -110,23 +147,21 @@ static void peopleMenu()
             for (const auto& person : everyone) cout << "  " << person->describe() << "\n";
             break;
         }
-        case 6: {
-            string team = readText("Team reg no: "), id = readText("Player ID: ");
-            league.recordGoals(team, id, readInt("Goals: "));
-            cout << "Recorded.\n";
-            break;
-        }
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
-static void stadiumMenu() 
+static void stadiumMenu()
 {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
     cout << "\n(1) Register stadium\t\t(2) List stadiums\n";
     switch (readInt("Choose: ")) {
         case 1: {
-            string name = readText("Name: "), loc = readText("Location: ");
+            string name = readText("\nName: "), loc = readText("Location: ");
             int cap = readInt("Seating capacity: ");
             cout << "Field conditions: EXCELLENT, GOOD, FAIR, POOR, UNPLAYABLE\n";
             FieldCondition fc = fieldConditionFromString(readText("Field condition: "));
@@ -137,16 +172,20 @@ static void stadiumMenu()
         case 2: for (const auto& s : league.getStadiums()) cout << s->describe() << "\n"; break;
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
 static void fixtureMenu() 
 {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
-    cout << "\n(1) Schedule\t\t\t(2) Assign official\n(3) Record result\t\t(4) List fixtures\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
+    cout << "\n(1) Schedule\t\t\t(2) Assign official\n(3) List fixtures\n\n";
     switch (readInt("Choose: ")) 
     {
         case 1: {
-            string h = readText("Home team reg no: "), a = readText("Away team reg no: "), s = readText("Stadium ID: ");
+            string h = readText("\nHome team reg no: "), a = readText("Away team reg no: "), s = readText("Stadium ID: ");
             string d = readText("Date (YYYY-MM-DD): "), t = readText("Time (HH:MM, 24h): ");
             cout << "Scheduled: " << league.scheduleFixture(h, a, s, d, t)->describe() << "\n";
             break;
@@ -157,26 +196,50 @@ static void fixtureMenu()
             cout << "Assigned.\n";
             break;
         }
-        case 3: {
-            string f = readText("Fixture ID: ");
+        case 3: for (const auto& f : league.getFixtures()) cout << f->describe() << "\n"; break;
+        default: cout << "Invalid choice.\n";
+    }
+    pauseScreen();
+}
+
+static void matchStatisticsMenu()
+{
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
+    cout << "\n(1) Record result\t\t(2) Record goals\n\n";
+    switch (readInt("Choose: "))
+    {
+        case 1: {
+            string f = readText("\nFixture ID: ");
             int hs = readInt("Home score: "), as = readInt("Away score: ");
             int y = readInt("Yellow cards: "), r = readInt("Red cards: ");
             league.recordResult(f, hs, as, y, r);
             cout << "Result recorded; standings updated.\n";
             break;
         }
-        case 4: for (const auto& f : league.getFixtures()) cout << f->describe() << "\n"; break;
+        case 2: {
+            string team = readText("\nTeam reg no: "), id = readText("Player ID: ");
+            league.recordGoals(team, id, readInt("Goals: "));
+            cout << "Recorded.\n";
+            break;
+        }
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
 static void officialMenu() 
 {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
     cout << "\n(1) Register Match Official\t\t(2) List Officials\n";
     switch (readInt("Choose: ")) {
         case 1: {
-            string name = readText("Name: ");
+            string name = readText("\nName: ");
             int age = readInt("Age: ");
             string gender = readText("Gender: "), role = readText("Role (Referee/Assistant Referee/Fourth Official): "), rank = readText("Rank: ");
             cout << "Registered: " << league.registerOfficial(name, age, gender, role, rank)->describe() << "\n";
@@ -185,15 +248,19 @@ static void officialMenu()
         case 2: for (const auto& o : league.getOfficials()) cout << o->describe() << "\n"; break;
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
 static void ticketMenu() 
 {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
     cout << "\n(1) Register spectator\t\t(2) Sell tickets\t\t(3) List spectators\n";
     switch (readInt("Choose: ")) {
         case 1: {
-            string name = readText("Name: ");
+            string name = readText("\nName: ");
             int age = readInt("Age: ");
             string gender = readText("Gender: ");
             cout << "Registered: " << league.registerSpectator(name, age, gender)->describe() << "\n";
@@ -210,18 +277,22 @@ static void ticketMenu()
         case 3: for (const auto& s : league.getSpectators()) cout << s->describe() << "\n"; break;
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
 static void shopMenu()
  {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
-    cout << "\n(1) List products\t\t(2) Add merchandise\n(3) Add food/drink\t\t(4) Restock\t(5) Sell\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
+    cout << "\n(1) List products\t\t(2) Add merchandise\n(3) Add food/drink\t\t(4) Restock\t\t\t(5) Sell\n";
     StadiumShop& shop = league.getShop();
 
     switch (readInt("Choose: ")) {
         case 1: for (const auto& p : shop.getProducts()) cout << p->describe() << "\n"; break;
         case 2: {
-            string id = readText("Product ID: "), name = readText("Name: ");
+            string id = readText("\nProduct ID: "), name = readText("Name: ");
             double price = readDouble("Price (incl. GCT): ");
             int stock = readInt("Stock: ");
             shop.addProduct(make_shared<Merchandise>(id, name, price, stock, readText("Size: ")));
@@ -256,12 +327,17 @@ static void shopMenu()
         }
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
 static void reportMenu() 
 {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
+    clearScreen();
+    cout << "====================================================================================\n";
+    cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+    cout << "===================================================================================\n";
     cout << "\n(1) Standings\t\t\t(2) Fixtures & results\n(3) Stadium occupancy\t\t(4) Top scorers\n(5) Sales summary\t\t(6) Export standings CSV\n\n";
+
     switch (readInt("Choose: ")) {
         case 1: cout << league.standingsReport() << "\n"; break;
         case 2: cout << league.fixtureReport() << "\n"; break;
@@ -280,10 +356,12 @@ static void reportMenu()
         }
         default: cout << "Invalid choice.\n";
     }
+    pauseScreen();
 }
 
-int main() {
-    cout << "================================ Kingston Premier Football League (KPFL) Management System ======================================\n";
+int main() 
+{
+   
     try {
         league = FootballLeague::loadFromFile(DATA_FILE);
         //cout << "Loaded saved data from " << DATA_FILE << "\n";
@@ -294,13 +372,20 @@ int main() {
     bool running = true;
     while (running) 
     {
+         clearScreen();
+
+            cout << "====================================================================================\n";
+            cout << "\t Kingston Premier Football League (KPFL) Management System \n";
+            cout << "===================================================================================\n";
         try {
-            cout << "\n************************** MAIN MENU ***************************\n"
-                      << "(1) REGISTER TEAMS\t\t\t(2) REGISTER PLAYERS/COACHES\n(3) REGISTER STADIUM\t\t\t(4) ADD FIXTURES\n(5) REGISTER MATCH OFFICIALS\t\t"
-                      << "(6) TICKET SALE\n(7) STADIUM SHOP\t\t\t(8) REPORTS\n(9) SAVE\t\t\t\t(10) LOAD\n"
-                      << "(12) SEARCH RECORDS\t\t\t"
-                      << "(0) SAVE & EXIT\n";
-            cout << "*********************************************************************\n";
+            cout << "================================ MAIN MENU =========================================\n\n"
+                      << "REGISTRATION & SETUP\n"
+                      << "(1) Team Management\t\t\t(2) Players/Coaches Management\n"
+                      << "(3) Stadium Management\t\t\t(4) Manage Match Fixtures\n(5) Match Officals Management\n\n\n"
+                      << "MATCH DAY & OPERATIONS\n(6) Ticket & Spectators\n(7) Stadium Shop Management\n\n"
+                      << "ANALYTICS & RECORDS\n(8) Reports\t\t\t\t(9) SAVE\n(10) LOAD \t\t\t\t"
+                      << "(11) Match Statistics\n(12) Search Records \t\t\t(0) SAVE & EXIT\n\n";
+            cout << "=====================================================================================\n";
             switch (readInt("Menu Option: ")) 
             {
                 case 1: teamMenu(); break;
@@ -311,8 +396,9 @@ int main() {
                 case 6: ticketMenu(); break;
                 case 7: shopMenu(); break;
                 case 8: reportMenu(); break;
-                case 9: league.save(DATA_FILE); cout << "Saved.\n"; break;
-                case 10: league = FootballLeague::loadFromFile(DATA_FILE); cout << "Loaded.\n"; break;
+                case 9: league.save(DATA_FILE); cout << "Saved.\n"; pauseScreen(); break;
+                case 10: league = FootballLeague::loadFromFile(DATA_FILE); cout << "Loaded.\n"; pauseScreen(); break;
+                case 11: matchStatisticsMenu(); break;
                 case 12: {
                     // RANDOM ACCESS: jump straight to one record in the data file.
                     league.save(DATA_FILE);   // make sure the file matches what is in memory
@@ -320,17 +406,21 @@ int main() {
                     cout << "The data file has " << total << " records (0 = header).\n";
                     long n = readInt("Record number to read: ");
                     cout << FootballLeague::describeRecordAt(DATA_FILE, n) << "\n";
+                    pauseScreen();
                     break;
                 }
                 case 0: running = false; break;
                 default: cout << "Please choose a number from the menu.\n";
+                pauseScreen();
             }
         } catch (const KpflException& e) {
             cout << "ERROR: " << e.what() << "\n";           // our own rule / validation messages
+            pauseScreen();
         } catch (const QuitProgram&) {
             running = false;
         } catch (const exception& e) {
             cout << "Unexpected error: " << e.what() << "\n";
+            pauseScreen();
         }
     }
     try { league.save(DATA_FILE); cout << "Data saved. GOODBYE!\n"; }

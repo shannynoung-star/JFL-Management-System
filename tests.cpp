@@ -198,6 +198,21 @@ int main() {
     });
     expectThrow<InvalidDataException>("INVALID", "Duplicate team registration number rejected",
         [] { fresh().registerTeam("Copy FC", "K", "a1"); });
+    expectThrow<InvalidDataException>("INVALID", "Duplicate team name rejected",
+        [] { fresh().registerTeam("Alpha FC", "K", "Z7"); });
+    expectThrow<InvalidDataException>("INVALID", "Duplicate team name rejected (case/spaces ignored)",
+        [] { fresh().registerTeam("  alpha fc ", "K", "Z6"); });
+    {
+        FootballLeague x = fresh();
+        bool threw = false;
+        try { x.registerTeam("Alpha FC", "K", "Z5"); } catch (const InvalidDataException&) { threw = true; }
+        check("INVALID", "Duplicate-name team is not registered", threw && x.getTeams().size() == 3);
+    }
+    expectThrow<InvalidDataException>("INVALID", "Renaming a team to an existing name rejected",
+        [] { fresh().updateTeam("B1", "Alpha FC", "K"); });
+    check("NORMAL", "Team can keep its own name when updated",
+          [] { FootballLeague x = fresh(); x.updateTeam("A1", "Alpha FC", "New Parish");
+               return x.requireTeam("A1")->getParish() == "New Parish"; }());
     expectThrow<InvalidDataException>("INVALID", "Empty team name rejected", [] { fresh().registerTeam("  ", "K", "Z9"); });
     expectThrow<InvalidDataException>("INVALID", "Unknown team ID rejected", [] { fresh().requireTeam("NOPE"); });
     expectThrow<InvalidDataException>("INVALID", "Text containing '|' rejected", [] { fresh().registerTeam("Bad|Name", "K", "Z8"); });

@@ -1,0 +1,13 @@
+# Compiled executables and object files
+
+*.exe
+*.o
+*.out
+
+#Build output folder
+output/
+# Local data files (optional - remove this line if you want kpfl_data.dat tracked)
+*.dat
+
+# VS code workspace settings
+.vscode/

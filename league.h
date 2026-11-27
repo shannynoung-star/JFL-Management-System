@@ -31,8 +31,26 @@ public:
     }
 
     // =============== TEAMS ===============
+    // RULE: two teams cannot have the same name (not case-sensitive, extra spaces ignored).
+    // ignoreReg lets a team keep its own name when it is being updated.
+    bool isTeamNameTaken(const string& name, const string& ignoreReg = "") const {
+        string wanted = toLower(trim(name));
+        string skip = toUpper(trim(ignoreReg));
+        for (const auto& kv : teams)
+            if (kv.first != skip && toLower(kv.second->getName()) == wanted) return true;
+        return false;
+    }
+    // Throws if the name is invalid (empty, too long, '|') or already used by another team.
+    string validateTeamName(const string& name, const string& ignoreReg = "") const {
+        string clean = cleanText(name, "Team name");
+        if (isTeamNameTaken(clean, ignoreReg))
+            throw InvalidDataException("A team named '" + clean + "' already exists. Please enter a different name.");
+        return clean;
+    }
+
     shared_ptr<FootballTeam> registerTeam(const string& name, const string& parish, const string& reg) //primary constructor
     {
+        validateTeamName(name);                                   // RULE: no duplicate team names
         auto t = make_shared<FootballTeam>(name, parish, reg);   // validates
         if (teams.count(t->getRegistrationNumber()))
             throw InvalidDataException("Registration number " + t->getRegistrationNumber() + " is already used.");
@@ -41,10 +59,17 @@ public:
     }
 
     //Methods
-    void approveTeam(const string& reg) { commissioner->approveTeam(*requireTeam(reg)); }
+    void approveTeam(const string& reg) {
+        auto t = requireTeam(reg);
+        // RULE: a team cannot be approved while another team has the same name.
+        if (isTeamNameTaken(t->getName(), t->getRegistrationNumber()))
+            throw BusinessRuleException("Cannot approve " + t->getName() + ": another team already has that name.");
+        commissioner->approveTeam(*t);
+    }
     void suspendTeam(const string& reg) { commissioner->suspendTeam(*requireTeam(reg)); }
     void updateTeam(const string& reg, const string& newName, const string& newParish) {
         auto t = requireTeam(reg);
+        validateTeamName(newName, t->getRegistrationNumber());   // its own current name is allowed
         t->setName(newName);
         t->setParish(newParish);
     }
